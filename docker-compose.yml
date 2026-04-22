@@ -1,0 +1,113 @@
+version: '3.8'
+
+services:
+  rabbitmq:
+    image: rabbitmq:3.12-management
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - microservices
+
+  event-service:
+    build:
+      context: .
+      dockerfile: services/event-service.Dockerfile
+    container_name: event-service
+    ports:
+      - "8001:8000"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - microservices
+    command: python services/event_service.py
+
+  booking-service:
+    build:
+      context: .
+      dockerfile: services/booking-service.Dockerfile
+    container_name: booking-service
+    ports:
+      - "8002:8000"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      RABBITMQ_HOST: rabbitmq
+    networks:
+      - microservices
+    command: python services/booking_service.py
+
+  payment-service:
+    build:
+      context: .
+      dockerfile: services/payment-service.Dockerfile
+    container_name: payment-service
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      RABBITMQ_HOST: rabbitmq
+    networks:
+      - microservices
+    command: python services/payment_service.py
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: services/notification-service.Dockerfile
+    container_name: notification-service
+    ports:
+      - "8004:8000"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      RABBITMQ_HOST: rabbitmq
+    networks:
+      - microservices
+    command: python services/notification_service.py
+
+  log-service:
+    build:
+      context: .
+      dockerfile: services/log-service.Dockerfile
+    container_name: log-service
+    ports:
+      - "8005:8000"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      RABBITMQ_HOST: rabbitmq
+    networks:
+      - microservices
+    command: python services/log_service.py
+
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile.gateway
+    container_name: gateway
+    ports:
+      - "8080:8000"
+    depends_on:
+      - event-service
+      - booking-service
+    networks:
+      - microservices
+    command: python main.py
+
+networks:
+  microservices:
+    driver: bridge

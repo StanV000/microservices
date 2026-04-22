@@ -1,0 +1,25 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: microservices
+
+resources:
+  - namespace.yml
+  - configmap.yml
+  - rabbitmq-deployment.yml
+  - rabbitmq-service.yml
+  - event-service-deployment.yml
+  - event-service-service.yml
+  - booking-service-deployment.yml
+  - booking-service-service.yml
+  - payment-service-deployment.yml
+  - payment-service-service.yml
+  - notification-service-deployment.yml
+  - notification-service-service.yml
+  - log-service-deployment.yml
+  - log-service-service.yml
+  - gateway-deployment.yml
+  - gateway-service.yml
+
+commonLabels:
+  project: microservices-assignment
+  version: v1
