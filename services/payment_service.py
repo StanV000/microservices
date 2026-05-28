@@ -1,14 +1,10 @@
 import pika
 import json
-import time
 import os
 
 def callback(ch, method, properties, body):
     data = json.loads(body)
-    print(f"[Payment] Received TicketReserved: {data}")
-
-    # simulate processing
-    time.sleep(2)
+    
 
     result = {
         "bookingId": data["bookingId"],
@@ -21,25 +17,21 @@ def callback(ch, method, properties, body):
         body=json.dumps(result)
     )
 
-    print(f"[Payment] Sent PaymentCompleted: {result}")
+    print(f"payment sent")
 
-# Get RabbitMQ host from environment or use localhost
-RABBITMQ_HOST = os.getenv('RABBITMQ_HOST', 'localhost')
-
-# Retry logic for RabbitMQ connection
 def create_connection():
-    max_retries = 10
-    for attempt in range(max_retries):
+    while True:
         try:
-            return pika.BlockingConnection(
-                pika.ConnectionParameters(host=RABBITMQ_HOST, connection_attempts=3, retry_delay=2)
+            connection = pika.BlockingConnection(
+                pika.ConnectionParameters(
+                    host=os.getenv('RABBITMQ_HOST', 'localhost'),
+                )
             )
-        except Exception as e:
-            print(f"[Payment] Connection attempt {attempt + 1}/{max_retries} failed: {e}")
-            if attempt < max_retries - 1:
-                time.sleep(2)
-            else:
-                raise
+            return connection
+        except pika.exceptions.AMQPConnectionError:
+            print("retrying connecting")
+
+
 
 connection = create_connection()
 channel = connection.channel()
@@ -53,5 +45,5 @@ channel.basic_consume(
     auto_ack=True
 )
 
-print("[Payment] Waiting for messages...")
+print("payment service started")
 channel.start_consuming()

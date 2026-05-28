@@ -17,10 +17,10 @@ spec:
     spec:
       containers:
       - name: booking-service
-        image: booking-service:latest
+        image: project-booking-service:latest
         imagePullPolicy: IfNotPresent
         ports:
-        - containerPort: 8000
+        - containerPort: 8002
         env:
         - name: RABBITMQ_HOST
           valueFrom:
@@ -37,12 +37,12 @@ spec:
         livenessProbe:
           httpGet:
             path: /
-            port: 8000
+            port: 8002
           initialDelaySeconds: 15
           periodSeconds: 10
         readinessProbe:
           httpGet:
             path: /
-            port: 8000
+            port: 8002
           initialDelaySeconds: 5
           periodSeconds: 5

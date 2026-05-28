@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
       - name: event-service
-        image: event-service:latest
+        image: project-event-service:latest
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 8000

@@ -17,10 +17,10 @@ spec:
     spec:
       containers:
       - name: log-service
-        image: log-service:latest
+        image: project-log-service:latest
         imagePullPolicy: IfNotPresent
         ports:
-        - containerPort: 8000
+        - containerPort: 8005
         env:
         - name: RABBITMQ_HOST
           valueFrom:

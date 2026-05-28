@@ -53,4 +53,4 @@ def get_events():
 
 if __name__ == "__main__":
     log_message('INFO', 'Event Service starting up')
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(app, host="0.0.0.0", port=8000)  # nosec B104

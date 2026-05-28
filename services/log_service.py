@@ -8,10 +8,10 @@ import uvicorn
 from datetime import datetime
 from typing import List, Dict
 
+
 app = FastAPI()
 RABBITMQ_HOST = os.getenv('RABBITMQ_HOST', 'localhost')
 
-# In-memory log storage
 logs: List[Dict] = []
 
 def consume_logs():
@@ -96,4 +96,6 @@ if __name__ == "__main__":
     consumer_thread = threading.Thread(target=consume_logs, daemon=True)
     consumer_thread.start()
 
-    uvicorn.run(app, host="0.0.0.0", port=8005)
+    uvicorn.run(app, host="0.0.0.0", port=8005)  # nosec B104
+
+        

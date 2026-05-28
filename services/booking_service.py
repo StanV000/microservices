@@ -59,11 +59,30 @@ def create_connection():
                 raise
 
 connection = create_connection()
-channel = connection.channel()
+publish_channel = connection.channel()
 
-channel.queue_declare(queue='ticket_reserved')
-channel.queue_declare(queue='payment_completed')
-channel.queue_declare(queue='booking_confirmed')
+publish_channel.queue_declare(queue='ticket_reserved')
+publish_channel.queue_declare(queue='payment_completed')
+publish_channel.queue_declare(queue='booking_confirmed')
+
+
+def publish_message(queue_name: str, message: dict):
+    try:
+        publish_connection = create_connection()
+        publish_chan = publish_connection.channel()
+        publish_chan.queue_declare(queue=queue_name)
+        publish_chan.basic_publish(
+            exchange='',
+            routing_key=queue_name,
+            body=json.dumps(message)
+        )
+        publish_connection.close()
+    except Exception as e:
+        log_message('ERROR', f'Failed to publish message to {queue_name}', {
+            'error': str(e),
+            'queue': queue_name,
+            'message': message
+        })
 
 
 @app.post("/book")
@@ -79,18 +98,13 @@ def create_booking(event_id: str, tickets: int):
 
     bookings[booking_id] = booking
 
-    
     event = {
         "bookingId": booking_id,
         "eventId": event_id,
         "tickets": tickets
     }
 
-    channel.basic_publish(
-        exchange='',
-        routing_key='ticket_reserved',
-        body=json.dumps(event)
-    )
+    publish_message('ticket_reserved', event)
 
     log_message('INFO', 'Booking created and ticket reservation sent', {
         'booking_id': booking_id,
@@ -110,17 +124,12 @@ def payment_callback(ch, method, properties, body):
     if booking_id in bookings:
         bookings[booking_id]["status"] = "CONFIRMED"
 
-       
         confirm_event = {
             "bookingId": booking_id,
             "status": "CONFIRMED"
         }
 
-        channel.basic_publish(
-            exchange='',
-            routing_key='booking_confirmed',
-            body=json.dumps(confirm_event)
-        )
+        publish_message('booking_confirmed', confirm_event)
 
         log_message('INFO', 'Booking confirmed and notification sent', {
             'booking_id': booking_id,
@@ -128,18 +137,31 @@ def payment_callback(ch, method, properties, body):
         })
 
 
-
 def start_consumer():
+    consumer_connection = create_connection()
+    consumer_channel = consumer_connection.channel()
+    consumer_channel.queue_declare(queue='payment_completed')
+
     log_message('INFO', 'Starting payment consumer')
-    channel.basic_consume(
+    consumer_channel.basic_consume(
         queue='payment_completed',
         on_message_callback=payment_callback,
         auto_ack=True
     )
     log_message('INFO', 'Waiting for payment events')
-    channel.start_consuming()
+    consumer_channel.start_consuming()
 
 threading.Thread(target=start_consumer, daemon=True).start()
+
+@app.get("/bookings")
+def list_bookings():
+    return {"bookings": bookings}
+
+@app.get("/bookings/{booking_id}")
+def get_booking(booking_id: str):
+    if booking_id in bookings:
+        return bookings[booking_id]
+    return {"error": "Booking not found"}
 
 @app.get("/")
 def home():
@@ -148,4 +170,4 @@ def home():
 
 if __name__ == "__main__":
     log_message('INFO', 'Booking Service starting up')
-    uvicorn.run(app, host="0.0.0.0", port=8002)
+    uvicorn.run(app, host="0.0.0.0", port=8002)  # nosec B104

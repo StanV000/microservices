@@ -15,7 +15,7 @@ class ServiceTester:
             'skipped': []
         }
         self.services = {
-            'Event Service': {'url': 'http://localhost:8000', 'port': 8000},
+            'Event Service': {'url': 'http://localhost:8001', 'port': 8001},
             'Booking Service': {'url': 'http://localhost:8002', 'port': 8002},
             'Notification Service': {'url': 'http://localhost:8004', 'port': 8004},
             'Log Service': {'url': 'http://localhost:8005', 'port': 8005},
@@ -52,8 +52,8 @@ class ServiceTester:
     def run_tests(self):
         """Run all tests"""
         # Test Event Service
-        self.test_endpoint("Event Service", "http://localhost:8000/")
-        self.test_endpoint("Event Service", "http://localhost:8000/events")
+        self.test_endpoint("Event Service", "http://localhost:8001/")
+        self.test_endpoint("Event Service", "http://localhost:8001/events")
         
         # Test Gateway
         self.test_endpoint("Gateway", "http://localhost:8080/")
